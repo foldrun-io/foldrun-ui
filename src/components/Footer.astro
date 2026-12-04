@@ -51,7 +51,7 @@ const cols = columns.length >= 5 ? "sm:grid-cols-3 lg:grid-cols-5" : columns.len
     )}
     </div>
     <div class="space-y-6">
-      {Astro.slots.has("default") ? <div class="flex flex-wrap items-center justify-between gap-6"><Logo mark /><slot /></div> : <Logo mark />}
+      {Astro.slots.has("default") ? <div class="flex flex-wrap items-center justify-between gap-6"><slot name="logo"><Logo mark /></slot><slot /></div> : <slot name="logo"><Logo mark /></slot>}
       <div class="flex flex-col gap-5 text-sm text-fg-muted md:flex-row md:items-center md:justify-between">
         <div class="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
           {notes.map((n) => <span>{n}</span>)}

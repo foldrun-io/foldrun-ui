@@ -24,6 +24,8 @@ interface Props {
   home?: string;
   /** A word after the mark ("docs"). */
   suffix?: string;
+  /** The site's name, for the home link's label (a site with its own brand, e.g. CloudAgent). Its mark goes in the "logo" slot. */
+  name?: string;
   /** The one full-width menu (e.g. Product): its trigger falls back to `href` without JavaScript. */
   menu?: { label: string; href: string; columns: MenuColumn[] };
   nav: NavLink[];
@@ -35,8 +37,8 @@ interface Props {
   labels?: Partial<HeaderLabels>;
 }
 export interface HeaderLabels { skip: string; home: string; nav: string; menu: string }
-const { home = "/", suffix, menu, nav, actions, width = "site", labels = {} } = Astro.props;
-const L: HeaderLabels = { skip: "Skip to content", home: suffix ? `foldrun ${suffix} home` : "foldrun home", nav: "Main", menu: "Menu", ...labels };
+const { home = "/", suffix, name = "foldrun", menu, nav, actions, width = "site", labels = {} } = Astro.props;
+const L: HeaderLabels = { skip: "Skip to content", home: suffix ? `${name} ${suffix} home` : `${name} home`, nav: "Main", menu: "Menu", ...labels };
 const path = Astro.url.pathname;
 const current = (href: string) => (href.startsWith("/") && href !== "/" && path.startsWith(href) ? "page" : undefined);
 const menuLinks = menu ? menu.columns.flatMap((c) => c.links) : [];
@@ -46,7 +48,7 @@ const menuLinks = menu ? menu.columns.flatMap((c) => c.links) : [];
   <div aria-hidden="true" class="header-bg absolute inset-0 -z-10 bg-paper/80 backdrop-blur-md"></div>
   <a href="#main" class="sr-only rounded-md bg-surface px-3 py-1 focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50">{L.skip}</a>
   <div class:list={[width === "wide" ? "container-wide" : "container-site", " flex h-16 items-center gap-6"]}>
-    <a href={home} class="flex shrink-0 items-center rounded-md" aria-label={L.home}><Logo suffix={suffix} /></a>
+    <a href={home} class="flex shrink-0 items-center rounded-md" aria-label={L.home}><slot name="logo"><Logo suffix={suffix} /></slot></a>
 
     <nav aria-label={L.nav} class="hidden flex-1 items-center gap-1 lg:flex">
       {menu && <div class="menu" data-menu>

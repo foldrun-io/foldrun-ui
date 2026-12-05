@@ -15,7 +15,7 @@ everywhere — never a copy in an app. Shipped as source, no build step.
 
 ```jsonc
 // package.json — pinned to a release tag
-"dependencies": { "@foldrun/ui": "https://codeload.github.com/foldrun-io/foldrun-ui/tar.gz/refs/tags/v0.3.10" }
+"dependencies": { "@foldrun/ui": "https://codeload.github.com/foldrun-io/foldrun-ui/tar.gz/refs/tags/v0.3.11" }
 ```
 
 ```ts
@@ -69,7 +69,7 @@ The dashboard and the console run both from their guard tests
 
 ```jsonc
 // package.json — pinned to a tag
-"dependencies": { "@foldrun/ui": "https://codeload.github.com/foldrun-io/foldrun-ui/tar.gz/refs/tags/v0.3.10" }
+"dependencies": { "@foldrun/ui": "https://codeload.github.com/foldrun-io/foldrun-ui/tar.gz/refs/tags/v0.3.11" }
 ```
 
 ```astro
@@ -176,3 +176,11 @@ Source-available under FSL-1.1-ALv2 — see [LICENSING.md](LICENSING.md).
 `Header` and `Footer` show the foldrun mark unless given a `logo` slot
 (`<MyMark slot="logo" />`); `Header`'s `name` sets the home link's label
 (CloudAgent, 0.3.10).
+
+## A page in another language
+
+`Pager` takes `text` (`range`, `total`, `page`, `previous`, `next`,
+`locale`), and `ResourceList` takes `text` with those plus `clear`, `view`,
+`table` and `cards`. `{from}`, `{to}`, `{total}`, `{page}` and `{pages}` are
+filled in as numbers written for `locale` (`fa-IR` gives Persian digits).
+Anything left out stays English (0.3.11).

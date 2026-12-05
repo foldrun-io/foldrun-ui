@@ -15,7 +15,7 @@ import { LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
 import { cn } from "./cn";
 import { inputBase } from "./input";
 import { CardGrid, EmptyState } from "./page";
-import { Pager } from "./pager";
+import { Pager, type PagerText } from "./pager";
 import { Segmented } from "./segmented";
 import { filterByQuery, withQuery } from "./list-search-model";
 import { paginate, pageFrom, PAGE_SIZE } from "./paging";
@@ -53,6 +53,8 @@ export function SearchField(props: {
   note?: ReactNode;
   id?: string;
   inputRef?: React.Ref<HTMLInputElement>;
+  /** The clear button's name ("Clear"), in the page's language. */
+  clearLabel?: string;
 }) {
   return props.url ? <UrlSearchField {...props} /> : <SearchBox {...props} value={props.value ?? ""} onChange={props.onChange ?? (() => {})} />;
 }
@@ -113,9 +115,11 @@ function SearchBox({
   note,
   id,
   inputRef,
+  clearLabel = "Clear",
 }: {
   value: string;
   onChange: (v: string) => void;
+  clearLabel?: string;
   placeholder: string;
   className?: string;
   autoFocusKey?: boolean;
@@ -169,7 +173,7 @@ function SearchBox({
       ) : value ? (
         <button
           type="button"
-          aria-label="Clear"
+          aria-label={clearLabel}
           onClick={() => {
             onChange("");
             box.current?.focus();
@@ -187,16 +191,19 @@ function SearchBox({
 
 export type View = "list" | "grid";
 
-export function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => void }) {
+/** The list's own words besides the pager's, for a page in another language. */
+export type ListText = PagerText & { clear?: string; view?: string; table?: string; cards?: string };
+
+export function ViewToggle({ value, onChange, text }: { value: View; onChange: (v: View) => void; text?: ListText }) {
   return (
     <Segmented
-      label="View"
+      label={text?.view ?? "View"}
       size="lg"
       value={value}
       onChange={(v) => onChange(v as View)}
       items={[
-        { key: "list", icon: <ListIcon />, title: "Table" },
-        { key: "grid", icon: <LayoutGrid />, title: "Cards" },
+        { key: "list", icon: <ListIcon />, title: text?.table ?? "Table" },
+        { key: "grid", icon: <LayoutGrid />, title: text?.cards ?? "Cards" },
       ]}
     />
   );
@@ -335,6 +342,7 @@ export function ResourceList({
   toolbar,
   pageSize = 25,
   views = true,
+  text,
 }: {
   id: string;
   rows: Row[];
@@ -348,6 +356,8 @@ export function ResourceList({
   toolbar?: ReactNode;
   pageSize?: number;
   views?: boolean;
+  /** The pager, view switch and clear button in the page's language. */
+  text?: ListText;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -398,9 +408,9 @@ export function ResourceList({
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={setQ} placeholder={search} className="min-w-48 flex-1" />
+        <SearchField value={q} onChange={setQ} placeholder={search} clearLabel={text?.clear} className="min-w-48 flex-1" />
         {toolbar}
-        {canCards && <ViewToggle value={view} onChange={setView} />}
+        {canCards && <ViewToggle value={view} onChange={setView} text={text} />}
       </div>
       {!shown.length ? (
         <EmptyState title={noMatch} compact />
@@ -421,6 +431,7 @@ export function ResourceList({
         total={shown.length}
         pageSize={pageSize}
         onPage={(n) => setUrl({ page: n > 1 ? String(n) : null })}
+        text={text}
       />
     </div>
   );

@@ -15,6 +15,23 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "./cn";
 import { Tooltip } from "./tooltip";
 
+/** The pager's words, for a page in another language. `{from}`, `{to}`,
+ *  `{total}`, `{page}` and `{pages}` are filled in, as numbers written for
+ *  `locale` (fa-IR gives Persian digits). Each one left out keeps English. */
+export type PagerText = {
+  range?: string;
+  total?: string;
+  page?: string;
+  previous?: string;
+  next?: string;
+  locale?: string;
+};
+
+const fill = (template: string, values: Record<string, number>, locale?: string) => {
+  const num = new Intl.NumberFormat(locale ?? "en", { useGrouping: false });
+  return template.replace(/\{(\w+)\}/g, (all, k: string) => (k in values ? num.format(values[k]) : all));
+};
+
 const STEP = "flex size-8 items-center justify-center rounded-md border border-line bg-surface text-fg transition-colors";
 
 export function Pager({
@@ -25,7 +42,8 @@ export function Pager({
   base,
   tenantParam = "",
   onPage,
-  labels = ["Previous page", "Next page"],
+  labels,
+  text,
   className,
 }: {
   /** 1-based. */
@@ -42,8 +60,12 @@ export function Pager({
   onPage?: (page: number) => void;
   /** The two steps' names — a chronological list reads Newer / Older. */
   labels?: [string, string];
+  /** The line and the steps' names in the page's language. */
+  text?: PagerText;
   className?: string;
 }) {
+  const names: [string, string] = labels ?? [text?.previous ?? "Previous page", text?.next ?? "Next page"];
+  const t = (template: string, values: Record<string, number>) => fill(template, values, text?.locale);
   if (total === 0 || (pages <= 1 && total === undefined)) return null;
   // Replaces a page= already in `base`, never adds a second one (a reader
   // takes the first, so the list would never move).
@@ -80,17 +102,17 @@ export function Pager({
   };
   const line =
     total !== undefined && pageSize
-      ? `${(page - 1) * pageSize + 1}–${Math.min(total, page * pageSize)} of ${total}`
+      ? t(text?.range ?? "{from}–{to} of {total}", { from: (page - 1) * pageSize + 1, to: Math.min(total, page * pageSize), total })
       : total !== undefined && pages <= 1
-        ? `${total} total`
-        : `Page ${page} of ${pages}${total !== undefined ? ` · ${total} total` : ""}`;
+        ? t(text?.total ?? "{total} total", { total })
+        : t(text?.page ?? "Page {page} of {pages}", { page, pages }) + (total !== undefined ? ` · ${t(text?.total ?? "{total} total", { total })}` : "");
   return (
     <div className={cn("flex items-center justify-between gap-3 pt-3 text-sm text-fg-muted", className)}>
       <span className="tabular-nums">{line}</span>
       {pages > 1 && (
         <span className="flex items-center gap-1">
-          {step(page - 1, labels[0], page > 1, ChevronLeft)}
-          {step(page + 1, labels[1], page < pages, ChevronRight)}
+          {step(page - 1, names[0], page > 1, ChevronLeft)}
+          {step(page + 1, names[1], page < pages, ChevronRight)}
         </span>
       )}
     </div>

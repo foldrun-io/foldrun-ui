@@ -15,7 +15,7 @@ const src = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 test("the kit's server-safe parts stay server-safe", () => {
   // A server page composes these directly; a hook or "use client" here would
   // turn every page that draws a Panel into a client bundle.
-  for (const f of ["mark.tsx", "auth-card.tsx", "page.tsx", "button.tsx", "input.tsx", "segmented.tsx", "pager.tsx", "table.tsx", "chart.tsx", "cn.ts", "skeleton.tsx", "paging.ts", "list-search-model.ts"]) {
+  for (const f of ["mark.tsx", "auth-card.tsx", "page.tsx", "button.tsx", "input.tsx", "segmented.tsx", "pager.tsx", "table.tsx", "chart.tsx", "cn.ts", "skeleton.tsx", "paging.ts", "list-search-model.ts", "or-divider.tsx", "provider-button.tsx"]) {
     assert.doesNotMatch(src(f), /^["']use client["']/m, `${f} must stay server-safe`);
     assert.doesNotMatch(src(f), /\buse(State|Effect|Ref|Router|Pathname|SearchParams|SyncExternalStore)\(/, `${f} calls a hook — move that part to a client file`);
   }

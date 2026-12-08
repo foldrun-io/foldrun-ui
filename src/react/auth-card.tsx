@@ -12,9 +12,9 @@ import { FoldrunMark } from "./mark";
  *  A site with a brand of its own (cloudagent.ir) passes its own `mark`. */
 export function Brand({ name = "foldrun", mark, className }: { name?: ReactNode; mark?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      {mark ?? <FoldrunMark size={22} on="surface" />}
-      <span className="font-cal text-base tracking-tight text-fg">{name}</span>
+    <div className={cn("flex h-6 items-center gap-2", className)}>
+      {mark ?? <FoldrunMark size={24} on="surface" />}
+      <span className="text-sm font-semibold text-fg">{name}</span>
     </div>
   );
 }
@@ -28,12 +28,16 @@ export function AuthCard({
   center = false,
   name,
   mark,
+  below,
 }: {
   title?: ReactNode;
   hint?: ReactNode;
   children?: ReactNode;
   /** Under the card: "New here? Create an account". */
   footer?: ReactNode;
+  /** Under the card, centred, in one row: the theme and language switches
+   *  (as cloudhost's sign-in). */
+  below?: ReactNode;
   /** An approval page with more to read (an AI app's request). */
   wide?: boolean;
   /** A message with no form: centred text. */
@@ -43,18 +47,22 @@ export function AuthCard({
   /** The mark drawn before the name (FoldrunMark unless said). */
   mark?: ReactNode;
 }) {
+  // Measured on cloudhost's sign-in (FOL-765, 8 Dec 2026): a 384 px card on
+  // the page's own colour, 1 px line, 8 px corners, no shadow, 20 px inside;
+  // the mark and name, the title 16 px under it, the hint 16 px under that,
+  // the form 20 px under the hint; the switches 12 px under the card.
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-paper px-4 py-10">
-      <div className={cn("w-full overflow-hidden rounded-xl border border-line bg-surface shadow-sm", wide ? "max-w-md" : "max-w-sm")}>
-        <div className={cn("space-y-3 px-6 pb-2 pt-6 sm:px-8 sm:pt-8", center && "text-center")}>
+    <main className="flex min-h-svh flex-col items-center justify-center gap-3 bg-surface px-4 py-10">
+      <div className={cn("w-full overflow-hidden rounded-lg border border-line bg-surface text-sm text-fg", wide ? "max-w-md" : "max-w-sm")}>
+        <div className={cn("space-y-4 px-5 pt-5", center && "text-center")}>
           <Brand name={name} mark={mark} className={center ? "justify-center" : undefined} />
-          {title && <h1 className="pt-1 text-xl font-semibold tracking-tight text-fg">{title}</h1>}
-          {hint && <div className="text-sm text-fg-muted">{hint}</div>}
+          {title && <h1 className="text-xl font-semibold leading-8 text-fg">{title}</h1>}
+          {hint && <div className="text-sm leading-6 text-fg-muted">{hint}</div>}
         </div>
-        {children && <div className="px-6 pb-6 pt-4 sm:px-8 sm:pb-8">{children}</div>}
-        {!children && <div className="pb-4 sm:pb-6" />}
+        {children ? <div className="px-5 pb-5 pt-5">{children}</div> : <div className="pb-5" />}
       </div>
       {footer && <div className="text-center text-sm text-fg-muted">{footer}</div>}
+      {below && <div className="flex items-center justify-center gap-1">{below}</div>}
     </main>
   );
 }

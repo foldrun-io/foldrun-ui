@@ -60,7 +60,7 @@ function parseCatalogue(j: unknown): CatalogPlan[] {
 }
 
 /** The catalogue's `subscriptions`: `{ id, name, priceUsd, periodDays,
- *  model: { weekUsd, monthUsd }, fable }`, each figure the operator's. */
+ *  model: { weekUsd, monthUsd }, storageGb, fable }`, each figure the operator's. */
 export function parseSubscriptions(v: unknown): CatalogPlan[] {
   if (!Array.isArray(v)) return [];
   const out: CatalogPlan[] = [];
@@ -74,7 +74,7 @@ export function parseSubscriptions(v: unknown): CatalogPlan[] {
     out.push({
       id, name,
       price: { amount: Math.round(fee * 100), currency: "usd", interval: days === null || days === 30 ? "30 days" : `${days} days` },
-      credits: null, storageGb: null, vcpu: null, memoryGiB: null, priority: null,
+      credits: null, storageGb: num(q.storageGb), vcpu: null, memoryGiB: null, priority: null,
       model: { weekUsd: num(m.weekUsd), monthUsd: num(m.monthUsd) },
       fable: q.fable === true,
     });
@@ -210,6 +210,9 @@ export function modelAllowance(p: CatalogPlan): string | null {
   const d = (n: number) => `$${nf.format(n)}`;
   const { weekUsd: w, monthUsd: m } = p.model;
   if (w === null && m === null) return "Model usage not limited";
+  // No weekly limit (6 Dec 2026): the period's figure alone, which pays for
+  // models, tools and the runs' compute alike, at list prices.
+  if (w === null && m !== null) return `${d(m)} of usage included every month`;
   return [w !== null ? `${d(w)} of model usage a week` : null, m !== null ? `${d(m)} a month` : null].filter(Boolean).join(", ");
 }
 export const usdWhole = (n: number | null) => (n === null ? null : `$${nf.format(n)}`);

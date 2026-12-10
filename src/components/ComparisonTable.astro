@@ -84,7 +84,7 @@ const VISIBLE = 4;
           : field === "storage" ? storage(p.storageGb) ?? "—"
           : field === "pool" ? pool(p) ?? "—"
           : field === "priority" ? (p.priority ? "Yes" : "—")
-          : field === "seats" ? "Unlimited"
+          : field === "seats" ? (p.kind === "subscription" || p.model ? "—" : "Unlimited")
           : field === "model-week" ? (p.model ? (p.model.weekUsd === null ? "Not limited" : usdWhole(p.model.weekUsd) ?? "—") : "—")
           : field === "model-month" ? (p.model ? (p.model.monthUsd === null ? "Not limited" : usdWhole(p.model.monthUsd) ?? "—") : "—")
           : field === "fable" ? (p.fable ? "Yes" : "—")

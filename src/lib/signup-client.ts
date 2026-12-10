@@ -24,6 +24,8 @@ export interface CatalogPlan {
   model?: { weekUsd: number | null; monthUsd: number | null };
   /** Fable models are inside the allowance. */
   fable?: boolean;
+  /** "subscription": a size of the one subscription (no seat promise). */
+  kind?: "subscription";
 }
 export interface Signup { free: boolean; paid: boolean; plans: CatalogPlan[] }
 
@@ -70,13 +72,19 @@ export function parseSubscriptions(v: unknown): CatalogPlan[] {
     const id = str(q.id), name = str(q.name), fee = num(q.priceUsd);
     if (!id || !name || fee === null) continue;
     const days = num(q.periodDays);
-    const m = q.model && typeof q.model === "object" ? (q.model as Record<string, unknown>) : {};
+    // No allowance sent is not "not limited": leave it unknown.
+    const raw = q.model && typeof q.model === "object" ? (q.model as Record<string, unknown>) : null;
+    // A limit is a number, or null for "not limited" said outright; a field
+    // missing or of another type leaves the whole allowance unknown.
+    const lim = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v));
+    const m = raw && lim(raw.weekUsd) && lim(raw.monthUsd) ? raw : null;
     out.push({
       id, name,
       price: { amount: Math.round(fee * 100), currency: "usd", interval: days === null || days === 30 ? "30 days" : `${days} days` },
       credits: null, storageGb: num(q.storageGb), vcpu: null, memoryGiB: null, priority: null,
-      model: { weekUsd: num(m.weekUsd), monthUsd: num(m.monthUsd) },
+      ...(m ? { model: { weekUsd: num(m.weekUsd), monthUsd: num(m.monthUsd) } } : {}),
       fable: q.fable === true,
+      kind: "subscription",
     });
   }
   return out;
@@ -146,9 +154,28 @@ export function applyCtas(s: Signup | null) {
  *  is off still says "Request access". */
 let filled: Signup | null = null;
 
+/** The sign-up answer's plans, with what only the catalogue knows filled in
+ *  by plan id: a subscription size's monthly usage and Fable, and storage
+ *  when sign-up gave none. Without this, opening paid sign-up would empty
+ *  the cards' usage line and the comparison's usage and Fable rows. */
+export function withCatalogue(plans: CatalogPlan[], catalogue: CatalogPlan[]): CatalogPlan[] {
+  const byId = new Map(catalogue.map((c) => [c.id, c]));
+  return plans.map((p) => {
+    const c = byId.get(p.id);
+    if (!c) return p;
+    return {
+      ...p,
+      storageGb: p.storageGb ?? c.storageGb,
+      ...(p.model === undefined && c.model !== undefined ? { model: c.model } : {}),
+      ...(p.fable === undefined && c.fable !== undefined ? { fable: c.fable } : {}),
+      ...(p.kind === undefined && c.kind !== undefined ? { kind: c.kind } : {}),
+    };
+  });
+}
+
 function settle(s: Signup | null, catalogue: CatalogPlan[]) {
   answer = s;
-  filled = s && s.plans.length ? s : catalogue.length ? { free: s?.free ?? false, paid: s?.paid ?? false, plans: catalogue } : s;
+  filled = s && s.plans.length ? { ...s, plans: withCatalogue(s.plans, catalogue) } : catalogue.length ? { free: s?.free ?? false, paid: s?.paid ?? false, plans: catalogue } : s;
   done = true;
   for (const f of fillers) { try { f(filled); } catch { /* one component's mistake is not another's */ } }
   applyCtas(s);

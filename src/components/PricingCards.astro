@@ -96,7 +96,7 @@ const VISIBLE = 4;
         text(q("priority"), p.fable ? "Fable models included" : p.priority ? "High-priority lane" : null);
         text(q("note"), words[p.id]?.note ?? null);
         // Seats are an old platform plan's promise; a subscription size makes none.
-        text(q("seats"), p.model ? null : "Unlimited seats");
+        text(q("seats"), p.kind === "subscription" || p.model ? null : "Unlimited seats");
         el.toggleAttribute("data-hi", hasHighlight && p.id === highlight);
         for (const b of el.querySelectorAll<HTMLAnchorElement>('[data-f="cta"]')) {
           if (isFree(p)) { b.dataset.signup = "free"; b.href = base; b.textContent = "Get started"; }

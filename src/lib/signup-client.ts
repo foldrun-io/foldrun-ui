@@ -24,6 +24,8 @@ export interface CatalogPlan {
   model?: { weekUsd: number | null; monthUsd: number | null };
   /** Fable models are inside the allowance. */
   fable?: boolean;
+  /** "subscription": a size of the one subscription (no seat promise). */
+  kind?: "subscription";
 }
 export interface Signup { free: boolean; paid: boolean; plans: CatalogPlan[] }
 
@@ -71,13 +73,18 @@ export function parseSubscriptions(v: unknown): CatalogPlan[] {
     if (!id || !name || fee === null) continue;
     const days = num(q.periodDays);
     // No allowance sent is not "not limited": leave it unknown.
-    const m = q.model && typeof q.model === "object" ? (q.model as Record<string, unknown>) : null;
+    const raw = q.model && typeof q.model === "object" ? (q.model as Record<string, unknown>) : null;
+    // A limit is a number, or null for "not limited" said outright; a field
+    // missing or of another type leaves the whole allowance unknown.
+    const lim = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v));
+    const m = raw && lim(raw.weekUsd) && lim(raw.monthUsd) ? raw : null;
     out.push({
       id, name,
       price: { amount: Math.round(fee * 100), currency: "usd", interval: days === null || days === 30 ? "30 days" : `${days} days` },
       credits: null, storageGb: num(q.storageGb), vcpu: null, memoryGiB: null, priority: null,
       ...(m ? { model: { weekUsd: num(m.weekUsd), monthUsd: num(m.monthUsd) } } : {}),
       fable: q.fable === true,
+      kind: "subscription",
     });
   }
   return out;
@@ -161,6 +168,7 @@ export function withCatalogue(plans: CatalogPlan[], catalogue: CatalogPlan[]): C
       storageGb: p.storageGb ?? c.storageGb,
       ...(p.model === undefined && c.model !== undefined ? { model: c.model } : {}),
       ...(p.fable === undefined && c.fable !== undefined ? { fable: c.fable } : {}),
+      ...(p.kind === undefined && c.kind !== undefined ? { kind: c.kind } : {}),
     };
   });
 }

@@ -43,3 +43,14 @@ test("a subscription that sends no allowance is unknown, never \"not limited\"",
   assert.equal(p.model, undefined);
   assert.equal(modelAllowance(p), null);
 });
+
+test("an allowance with a missing or wrong field is unknown; subscriptions are marked", () => {
+  const cat = parseSubscriptions([
+    { id: "a", name: "A", priceUsd: 1, model: {} },
+    { id: "b", name: "B", priceUsd: 1, model: { weekUsd: null, monthUsd: "170" } },
+    { id: "c", name: "C", priceUsd: 1, model: { weekUsd: null, monthUsd: null } },
+  ]);
+  assert.deepEqual(cat.map((p) => [p.id, p.model ?? null, p.kind]), [["a", null, "subscription"], ["b", null, "subscription"], ["c", { weekUsd: null, monthUsd: null }, "subscription"]]);
+  const base = { price: null, credits: null, vcpu: null, memoryGiB: null, priority: null, storageGb: null };
+  assert.equal(withCatalogue([{ id: "a", name: "A", ...base }], cat)[0].kind, "subscription");
+});

@@ -146,9 +146,27 @@ export function applyCtas(s: Signup | null) {
  *  is off still says "Request access". */
 let filled: Signup | null = null;
 
+/** The sign-up answer's plans, with what only the catalogue knows filled in
+ *  by plan id: a subscription size's monthly usage and Fable, and storage
+ *  when sign-up gave none. Without this, opening paid sign-up would empty
+ *  the cards' usage line and the comparison's usage and Fable rows. */
+export function withCatalogue(plans: CatalogPlan[], catalogue: CatalogPlan[]): CatalogPlan[] {
+  const byId = new Map(catalogue.map((c) => [c.id, c]));
+  return plans.map((p) => {
+    const c = byId.get(p.id);
+    if (!c) return p;
+    return {
+      ...p,
+      storageGb: p.storageGb ?? c.storageGb,
+      ...(p.model === undefined && c.model !== undefined ? { model: c.model } : {}),
+      ...(p.fable === undefined && c.fable !== undefined ? { fable: c.fable } : {}),
+    };
+  });
+}
+
 function settle(s: Signup | null, catalogue: CatalogPlan[]) {
   answer = s;
-  filled = s && s.plans.length ? s : catalogue.length ? { free: s?.free ?? false, paid: s?.paid ?? false, plans: catalogue } : s;
+  filled = s && s.plans.length ? { ...s, plans: withCatalogue(s.plans, catalogue) } : catalogue.length ? { free: s?.free ?? false, paid: s?.paid ?? false, plans: catalogue } : s;
   done = true;
   for (const f of fillers) { try { f(filled); } catch { /* one component's mistake is not another's */ } }
   applyCtas(s);

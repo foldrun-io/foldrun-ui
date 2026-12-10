@@ -70,12 +70,13 @@ export function parseSubscriptions(v: unknown): CatalogPlan[] {
     const id = str(q.id), name = str(q.name), fee = num(q.priceUsd);
     if (!id || !name || fee === null) continue;
     const days = num(q.periodDays);
-    const m = q.model && typeof q.model === "object" ? (q.model as Record<string, unknown>) : {};
+    // No allowance sent is not "not limited": leave it unknown.
+    const m = q.model && typeof q.model === "object" ? (q.model as Record<string, unknown>) : null;
     out.push({
       id, name,
       price: { amount: Math.round(fee * 100), currency: "usd", interval: days === null || days === 30 ? "30 days" : `${days} days` },
       credits: null, storageGb: num(q.storageGb), vcpu: null, memoryGiB: null, priority: null,
-      model: { weekUsd: num(m.weekUsd), monthUsd: num(m.monthUsd) },
+      ...(m ? { model: { weekUsd: num(m.weekUsd), monthUsd: num(m.monthUsd) } } : {}),
       fable: q.fable === true,
     });
   }

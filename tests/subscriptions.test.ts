@@ -34,3 +34,12 @@ test("sign-up plans keep the catalogue's usage, Fable and storage, by plan id", 
   assert.deepEqual(out.map((p) => [p.id, p.model?.monthUsd ?? null, p.fable ?? null, p.storageGb]), [["pro", 425, false, 5], ["max", 2125, true, 30], ["other", null, null, null]]);
   assert.equal(out[0].price?.amount, 2500);
 });
+
+test("a subscription that sends no allowance is unknown, never \"not limited\"", () => {
+  const cat = parseSubscriptions([{ id: "pro", name: "Pro", priceUsd: 25, periodDays: 30, storageGb: 5 }]);
+  assert.equal(cat[0].model, undefined);
+  const base = { price: { amount: 2500, currency: "usd", interval: "month" }, credits: null, vcpu: null, memoryGiB: null, priority: null, storageGb: null };
+  const [p] = withCatalogue([{ id: "pro", name: "Pro", ...base }], cat);
+  assert.equal(p.model, undefined);
+  assert.equal(modelAllowance(p), null);
+});

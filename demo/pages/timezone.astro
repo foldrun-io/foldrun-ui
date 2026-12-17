@@ -1,0 +1,17 @@
+---
+import labels from "../messages/en/timezone.json";
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>{labels.field}</title></head>
+  <body class="bg-surface p-6 text-fg"><main id="timezone-demo"></main></body>
+</html>
+<script>
+  import { createElement } from "react";
+  import { createRoot } from "react-dom/client";
+  import { TimezoneDemo } from "../timezone-demo";
+  createRoot(document.getElementById("timezone-demo")!).render(createElement(TimezoneDemo));
+</script>
+<style is:global>
+  @import "tailwindcss";
+  @import "../../src/styles/kit.css";
+</style>

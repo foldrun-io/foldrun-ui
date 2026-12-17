@@ -1,6 +1,6 @@
 {
   "name": "@foldrun/ui",
-  "version": "0.3.16",
+  "version": "0.3.17",
   "description": "foldrun's one component set and design tokens: the React kit the dashboard and the operator console are drawn with, and the Astro components foldrun.io, foldrun.ir and docs.foldrun.io are built from. Source, not a build.",
   "type": "module",
   "license": "FSL-1.1-ALv2",
@@ -67,6 +67,8 @@
     "./react/steps": "./src/react/steps.tsx",
     "./react/table": "./src/react/table.tsx",
     "./react/time-field": "./src/react/time-field.tsx",
+    "./react/timezone-model": "./src/react/timezone-model.ts",
+    "./react/timezone-picker": "./src/react/timezone-picker.tsx",
     "./react/toast": "./src/react/toast.tsx",
     "./react/tooltip": "./src/react/tooltip.tsx",
     "./react/top-up-panel": "./src/react/top-up-panel.tsx",

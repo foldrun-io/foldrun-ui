@@ -61,7 +61,7 @@
   --color-fg-secondary: var(--color-gray-700);
   --color-fg-tertiary: var(--color-gray-600);
   --color-fg-muted: var(--color-gray-500);
-  --color-fg-subtle: var(--color-gray-400);
+  --color-fg-subtle: oklch(52% 0 0);
   /* Ink: the primary button and the active item, and what is written on it. */
   --color-ink: var(--color-gray-900);
   --color-ink-hover: var(--color-gray-800);
@@ -80,7 +80,7 @@
   --color-info: var(--color-sky-700);
   --color-info-line: var(--color-sky-200);
   /* The one accent: links, focus rings, the selected thing in a list. */
-  --color-link: var(--color-blue-600);
+  --color-link: var(--color-blue-700);
   --color-focus: var(--color-blue-500);
   --color-brand-green: var(--color-emerald-500);
   --color-focus-soft: var(--color-blue-100);

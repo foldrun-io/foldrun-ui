@@ -45,8 +45,7 @@ const HUES = Object.keys(palette).filter((f) => !NEUTRALS.includes(f));
 // The dark card every tint is mixed into, and the grounds around it.
 const CARD_L = 14.5;
 const GROUND = { background: 14.5, paper: 0, "paper-deep": 0 };
-// The dark ladder, lightness in %. 400 is the "subtle" text (light mode's
-// 400 on white is 2.5:1; this is better than that), 500 the muted text (AA).
+// The dark ladder, lightness in %. Use semantic tokens for text contrast.
 const LADDER = { 50: 18, 100: 21.5, 200: 26, 300: 34, 400: 58, 500: 71.5, 600: 78, 700: 85, 800: 90, 900: 94.5, 950: 97 };
 const TINT = { 50: 14, 100: 22, 200: 32, 300: 48 };
 const MIRROR = { 600: "400", 700: "300", 800: "200", 900: "100", 950: "50" };
@@ -79,6 +78,7 @@ export function darkVars() {
   }
   v["--background"] = neutral("gray", GROUND.background);
   v["--foreground"] = neutral("gray", LADDER["900"]);
+  v["--color-fg-subtle"] = neutral("gray", 68);
   v["--paper"] = neutral("gray", GROUND.paper);
   v["--paper-deep"] = neutral("gray", GROUND["paper-deep"]);
   return v;
@@ -104,13 +104,18 @@ function lightVars() {
   return v;
 }
 
-// The semantic tokens (globals.css) point into the palette, and a custom
+// The semantic tokens (tokens.css) point into the palette, and a custom
 // property resolves where it is declared: under .palette-fixed they must be
 // declared again, or they keep the dark values they inherited.
 function semanticVars() {
   const css = fs.readFileSync(path.join(root, "src/styles/tokens.css"), "utf8");
   const theme = css.match(/@theme \{([\s\S]*?)\n\}/)?.[1] ?? "";
-  return Object.fromEntries([...theme.matchAll(/(--color-[a-z-]+):\s*(var\(--color-[a-z0-9-]+\));/g)].map((m) => [m[1], m[2]]));
+  return Object.fromEntries([...theme.matchAll(/(--color-[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+}
+
+function fixedVars() {
+  // The viewer uses the light palette on a dark surface in both themes.
+  return { ...semanticVars(), "--color-fg-subtle": "var(--color-gray-400)" };
 }
 
 const block = (sel, vars, indent = "", scheme = "dark") =>
@@ -127,7 +132,7 @@ export function render() {
     "   and put back under .palette-fixed, for a subtree dark on purpose in both",
     "   themes (the browser viewer's window chrome). */",
     block(":root,\n.palette-fixed", lightVars(), "", "light"),
-    block(".palette-fixed", semanticVars(), "", "light"),
+    block(".palette-fixed", fixedVars(), "", "light"),
     block(':root[data-theme="dark"]', dark),
     "@media (prefers-color-scheme: dark) {",
     block(':root:not([data-theme="light"]):not([data-theme="dark"])', dark, "  ") + "}",
@@ -175,21 +180,31 @@ export function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
+export function paletteContrast(theme, fg, bg) {
+  const vars = { ...lightVars(), ...(theme === "fixed" ? fixedVars() : semanticVars()), ...(theme === "dark" ? darkVars() : {}) };
+  const value = (name) => {
+    const color = vars[`--color-${name}`];
+    const ref = color?.match(/^var\(--color-([a-z0-9-]+)\)$/);
+    return ref ? value(ref[1]) : color;
+  };
+  return contrast(value(fg), value(bg));
+}
+
 const args = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (args.includes("--contrast")) {
-    const d = darkVars(), l = lightVars();
     const pairs = [
-      ["fg on card", "gray-900", "white"], ["fg-secondary on card", "gray-700", "white"], ["fg-tertiary on card", "gray-600", "white"],
-      ["fg-muted on card", "gray-500", "white"], ["fg-subtle on card", "gray-400", "white"], ["fg-muted on sunken", "gray-500", "gray-50"],
+      ["fg on card", "fg", "surface"], ["fg-secondary on card", "fg-secondary", "surface"], ["fg-tertiary on card", "fg-tertiary", "surface"],
+      ["fg-muted on card", "fg-muted", "surface"], ["fg-subtle on card", "fg-subtle", "surface"], ["fg-muted on sunken", "fg-muted", "sunken"],
+      ["fg-subtle on sunken", "fg-subtle", "sunken"], ["fg-subtle on muted", "fg-subtle", "muted"], ["fg-subtle on muted-strong", "fg-subtle", "muted-strong"],
+      ["link on card", "link", "surface"], ["link on muted-strong", "link", "muted-strong"],
       ["on-ink on ink", "white", "gray-900"], ["red-700 on red-50", "red-700", "red-50"], ["amber-800 on amber-50", "amber-800", "amber-50"],
       ["emerald-700 on emerald-50", "emerald-700", "emerald-50"], ["sky-700 on sky-50", "sky-700", "sky-50"], ["green-800 on green-100", "green-800", "green-100"],
       ["red-600 text on card", "red-600", "white"], ["white on red-600", "white", "red-600"], ["white on emerald-600", "white", "emerald-600"],
       ["amber-700 on card", "amber-700", "white"], ["blue-800 on blue-100", "blue-800", "blue-100"], ["orange-800 on orange-100", "orange-800", "orange-100"],
     ];
-    const v = (vars, k) => vars[`--color-${k}`];
     for (const [name, fg, bg] of pairs) {
-      console.log(`${name.padEnd(28)} light ${contrast(v(l, fg), v(l, bg)).toFixed(2).padStart(6)}   dark ${contrast(v(d, fg), v(d, bg)).toFixed(2).padStart(6)}`);
+      console.log(`${name.padEnd(28)} light ${paletteContrast("light", fg, bg).toFixed(2).padStart(6)}   dark ${paletteContrast("dark", fg, bg).toFixed(2).padStart(6)}`);
     }
   } else if (args.includes("--check")) {
     if (fs.readFileSync(OUT, "utf8") !== render()) {

@@ -325,7 +325,7 @@
   --color-info-soft: var(--color-sky-50);
   --color-info: var(--color-sky-700);
   --color-info-line: var(--color-sky-200);
-  --color-link: var(--color-blue-600);
+  --color-link: var(--color-blue-700);
   --color-focus: var(--color-blue-500);
   --color-brand-green: var(--color-emerald-500);
   --color-focus-soft: var(--color-blue-100);
@@ -588,6 +588,7 @@
   --color-rose-950: oklch(96.9% 0.015 12.422);
   --background: oklch(14.5% 0.000 0);
   --foreground: oklch(94.5% 0.000 0);
+  --color-fg-subtle: oklch(68% 0.000 0);
   --paper: oklch(0% 0.000 0);
   --paper-deep: oklch(0% 0.000 0);
 }
@@ -850,6 +851,7 @@
     --color-rose-950: oklch(96.9% 0.015 12.422);
     --background: oklch(14.5% 0.000 0);
     --foreground: oklch(94.5% 0.000 0);
+    --color-fg-subtle: oklch(68% 0.000 0);
     --paper: oklch(0% 0.000 0);
     --paper-deep: oklch(0% 0.000 0);
   }

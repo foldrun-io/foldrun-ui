@@ -15,6 +15,7 @@
 import * as React from "react";
 import { Select as S } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
+import { Combobox } from "./combobox";
 import { cn } from "./cn";
 import { inputBase } from "./input";
 
@@ -77,6 +78,7 @@ export function Select({
   size = "md",
   children,
   autoFocus,
+  searchable,
   ...aria
 }: {
   value?: string | number;
@@ -96,6 +98,8 @@ export function Select({
   size?: "sm" | "md";
   children?: React.ReactNode;
   autoFocus?: boolean;
+  /** Defaults to searchable when there are more than eight options. */
+  searchable?: boolean;
   "aria-label"?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
@@ -105,29 +109,79 @@ export function Select({
   const groups = read(children);
   const all = groups.flatMap((g) => g.options);
   const current = value !== undefined ? String(value) : undefined;
-  const shown = current !== undefined ? all.find((o) => o.value === current) : undefined;
   const { title, ...ariaRest } = aria;
   // What a <form> submits. Radix's own hidden select would send the internal
   // key, so an empty choice ("Everything", "Any") went out as the sentinel
   // and a GET filter matched nothing (Codex review). The decoded value goes
   // in a hidden input of our own; uncontrolled, it follows the last pick.
-  const [picked, setPicked] = React.useState(defaultValue !== undefined ? String(defaultValue) : "");
-  const submitted = current ?? picked;
+  const [picked, setPicked] = React.useState(defaultValue !== undefined ? String(defaultValue) : undefined);
+  const selected = current ?? picked;
+  const shown = all.find(o => o.value === selected);
+  const submitted = selected ?? "";
+  const label = shown ? shown.label : selected === undefined ? placeholder : undefined;
+  const richLabel = typeof label === "string" || typeof label === "number" ? undefined : label;
   // `required` is checked on the decoded value: Radix's own check would see
   // the internal key of an empty choice, never empty, and let a form go out
   // with nothing picked (Codex review, 8 Nov 2026). The browser focuses the
   // invalid field; it hands focus to the trigger.
   const trigger = React.useRef<HTMLButtonElement>(null);
+  const searchRoot = React.useRef<HTMLSpanElement>(null);
+  const initialValue = React.useRef(picked);
+  const useSearch = searchable ?? all.length > 8;
+  React.useEffect(() => {
+    if (!useSearch || current !== undefined) return;
+    const input = searchRoot.current?.querySelector("input");
+    const form = input?.form;
+    if (!form) return;
+    const reset = (event: Event) => queueMicrotask(() => {
+      if (event.defaultPrevented) return;
+      setPicked(initialValue.current);
+    });
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [current, useSearch]);
+  const choose = (v: string) => {
+    setPicked(v);
+    onValueChange?.(v);
+    onChange?.({ target: { value: v, name }, currentTarget: { value: v, name } });
+  };
+  if (useSearch) {
+    const options = new Map(groups.flatMap(group => group.options.map(option => [option.value, { ...option, group: group.label }] as const)));
+    return (
+      <span ref={searchRoot} data-slot="select" className={cn("relative inline-flex min-w-0", className)}>
+        <Combobox
+          id={id}
+          {...ariaRest}
+          aria-label={ariaRest["aria-label"] ?? title}
+          name={name}
+          required={required}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          value={submitted}
+          options={[...options.keys()]}
+          indicator={<ChevronDown className="size-4 text-fg-muted" />}
+          optionDisabled={key => Boolean(options.get(key)?.disabled)}
+          onChange={e => choose(e.target.value)}
+          placeholder={textOf(placeholder)}
+          className={cn("flex-1", size === "sm" && "h-8 text-[13px]", selectClassName)}
+          selection={{
+            display: () => shown?.text ?? submitted,
+            closedLabel: richLabel,
+            label: key => {
+              const option = options.get(key);
+              return option && <>{option.group && <span className="me-2 text-fg-muted">{option.group}</span>}{option.label}</>;
+            },
+            matches: (key, query) => [key, options.get(key)?.text, textOf(options.get(key)?.group)]
+              .some(text => text?.toLowerCase().includes(query.trim().toLowerCase())),
+          }}
+        />
+      </span>
+    );
+  }
   return (
     <S.Root
-      value={current !== undefined ? toKey(current) : undefined}
-      defaultValue={defaultValue !== undefined ? toKey(String(defaultValue)) : undefined}
-      onValueChange={(k) => {
-        const v = fromKey(k);
-        setPicked(v);
-        onValueChange?.(v);
-        onChange?.({ target: { value: v, name }, currentTarget: { value: v, name } });
-      }}
+      value={selected === undefined ? "" : toKey(selected)}
+      onValueChange={(k) => choose(fromKey(k))}
       disabled={disabled}
     >
       <span data-slot="select" className={cn("relative inline-flex min-w-0", className)}>

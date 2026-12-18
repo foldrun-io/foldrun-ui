@@ -1,0 +1,14 @@
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Choices</title></head>
+  <body class="bg-surface p-6 text-fg"><div id="choices-demo"></div></body>
+</html>
+<script>
+  import { createElement } from "react";
+  import { createRoot } from "react-dom/client";
+  import { ChoicesDemo } from "../choices-demo";
+  createRoot(document.getElementById("choices-demo")!).render(createElement(ChoicesDemo));
+</script>
+<style is:global>
+  @import "tailwindcss";
+  @import "../../src/styles/kit.css";
+</style>

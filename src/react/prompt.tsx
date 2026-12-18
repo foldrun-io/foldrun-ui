@@ -53,7 +53,7 @@ function PromptForm({ options, onResolve }: { options: PromptOptions; onResolve:
           <label key={f.name} className="block space-y-1">
             <span className={labelClass}>{f.label}</span>
             {f.type === "select" ? (
-              <Select autoFocus={i === 0} value={values[f.name]} onValueChange={(v) => set(f.name, v)} className="w-full">
+              <Select searchable={f.options.length + 1 > 8} autoFocus={i === 0} value={values[f.name]} onValueChange={(v) => set(f.name, v)} className="w-full">
                 {!f.required && <option value="">—</option>}
                 {f.required && !values[f.name] && <option value="">Choose…</option>}
                 {f.options.map((o) => (

@@ -27,12 +27,27 @@ test("src/styles/theme-dark.css is what the generator writes", async () => {
 });
 
 test("the text a page leans on is AA in both themes", async () => {
-  const { contrast, darkVars } = await import("../scripts/gen-dark-palette.mjs");
-  const dark: Record<string, string> = darkVars();
-  const v = (k: string) => dark[`--color-${k}`];
-  for (const [fg, bg] of [["gray-900", "white"], ["gray-700", "white"], ["gray-500", "white"], ["gray-500", "gray-50"], ["white", "gray-900"], ["red-700", "red-50"], ["amber-800", "amber-50"], ["emerald-700", "emerald-50"], ["sky-700", "sky-50"], ["white", "red-600"]]) {
-    assert.ok(contrast(v(fg), v(bg)) >= 4.5, `dark ${fg} on ${bg}: ${contrast(v(fg), v(bg)).toFixed(2)}`);
+  const { paletteContrast } = await import("../scripts/gen-dark-palette.mjs");
+  const pairs = [
+    ...["surface", "sunken", "muted", "muted-strong"].flatMap((bg) =>
+      ["fg", "fg-secondary", "fg-tertiary", "fg-muted", "fg-subtle", "link"].map((fg) => [fg, bg]),
+    ),
+    ["on-ink", "ink"], ["on-ink", "ink-hover"], ["danger", "danger-soft"],
+    ["warning", "warning-soft"], ["success", "success-soft"], ["info", "info-soft"],
+    ["white", "red-600"],
+  ];
+  for (const theme of ["light", "dark"]) {
+    for (const [fg, bg] of pairs) {
+      const ratio = paletteContrast(theme, fg, bg);
+      assert.ok(ratio >= 4.5, `${theme} ${fg} on ${bg}: ${ratio.toFixed(2)}`);
+    }
   }
+});
+
+test("the fixed browser palette keeps small text readable on neutral-900", async () => {
+  const { paletteContrast } = await import("../scripts/gen-dark-palette.mjs");
+  const ratio = paletteContrast("fixed", "fg-subtle", "neutral-900");
+  assert.ok(ratio >= 4.5, `fixed fg-subtle on neutral-900: ${ratio.toFixed(2)}`);
 });
 
 // The greys that have a name in tokens.css, and colours that cannot follow

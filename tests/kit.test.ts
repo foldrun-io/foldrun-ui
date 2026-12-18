@@ -12,6 +12,10 @@ const KIT = path.join(import.meta.dirname, "..", "src/react");
 const files = fs.readdirSync(KIT).filter((f) => /\.tsx?$/.test(f));
 const src = (f: string) => fs.readFileSync(path.join(KIT, f), "utf8");
 
+test("wallet runway inherits the button's foreground at full opacity", () => {
+  assert.match(src("wallet-pill.tsx"), /<span>· \{runway\}<\/span>/);
+});
+
 test("the kit's server-safe parts stay server-safe", () => {
   // A server page composes these directly; a hook or "use client" here would
   // turn every page that draws a Panel into a client bundle.

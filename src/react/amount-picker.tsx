@@ -72,7 +72,7 @@ export function AmountPicker({
             >
               <span className="block text-base font-semibold tabular-nums">{o.label}</span>
               {o.sub != null && o.sub !== "" && (
-                <span className={cn("block text-[11px]", on ? "text-on-ink opacity-70" : "text-fg-muted")}>{o.sub}</span>
+                <span className={cn("block text-[11px]", on ? "text-on-ink" : "text-fg-muted")}>{o.sub}</span>
               )}
             </button>
           );

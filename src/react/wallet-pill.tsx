@@ -53,7 +53,7 @@ export const WalletPill = React.forwardRef<HTMLButtonElement, WalletPillProps>(f
     >
       <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", dotClass[tone])} />
       <span>{balance}</span>
-      {runway != null && runway !== "" && <span className="opacity-70">· {runway}</span>}
+      {runway != null && runway !== "" && <span>· {runway}</span>}
     </button>
   );
 });

@@ -46,7 +46,7 @@ export function TimezonePicker({ value, onChange, suggested, labels, locale, ...
     return label;
   }
   return (
-    <Combobox {...input} options={options} value={value} onChange={(e) => onChange(e.target.value)}
+    <Combobox {...input} max={60} options={options} value={value} onChange={(e) => onChange(e.target.value)}
       placeholder={labels.search}
       selection={{
         onOpen: () => offsets.clear(),

@@ -31,6 +31,7 @@ test("each pattern is defined once, in its own file", () => {
     SearchField: "list.tsx", Pager: "pager.tsx", PageTabs: "page-tabs.tsx", Segmented: "segmented.tsx",
     Button: "button.tsx", Select: "select.tsx", Input: "input.tsx", Toast: "toast.tsx", useConfirm: "confirm.tsx", usePrompt: "prompt.tsx",
     DataTable: "table.tsx", Checkbox: "choice.tsx", Switch: "choice.tsx", RadioGroup: "choice.tsx", Disclosure: "disclosure.tsx",
+    CompletingInput: "completing-input.tsx", MultiSelect: "multi-select.tsx",
     Combobox: "combobox.tsx", FileButton: "file-button.tsx", Slider: "slider.tsx", TimeField: "time-field.tsx", DateTimeField: "date-time-field.tsx",
     Tooltip: "tooltip.tsx", IconButton: "tooltip.tsx", FoldrunMark: "mark.tsx", AuthCard: "auth-card.tsx", Brand: "auth-card.tsx",
   };
@@ -72,4 +73,28 @@ test("one definition each side reads: the mark, the button and the input live in
   }
   // A recipe is framework-neutral: no React, no Astro, no Next.
   for (const f of all.filter((f) => f.startsWith("recipes/"))) assert.doesNotMatch(read(f), /from ["'](react|next|astro)/, f);
+});
+
+test("select, rich completions and chips share the kit's combobox", () => {
+  for (const file of ["select.tsx", "completing-input.tsx", "multi-select.tsx"]) {
+    assert.match(src(file), /<Combobox\b/, file);
+  }
+  assert.match(src("select.tsx"), /searchable \?\? all\.length > 8/);
+  assert.match(src("multi-select.tsx"), /type="hidden" name=\{name\} value=\{option\}/);
+  assert.match(src("completing-input.tsx"), /aria-invalid=\{props\["aria-invalid"\] \|\| unknown/);
+});
+
+test("select renderers use the same picked value and reserve the empty fallback for submission", () => {
+  const select = src("select.tsx");
+  assert.match(select, /const selected = current \?\? picked/);
+  assert.match(select, /all\.find\(o => o\.value === selected\)/);
+  assert.match(select, /const submitted = selected \?\? ""/);
+  assert.match(select, /value=\{selected === undefined \? "" : toKey\(selected\)\}/);
+  assert.doesNotMatch(select.slice(select.indexOf("<S.Root")), /defaultValue=/);
+});
+
+test("a removed focused chip hands focus to the next control after the update", () => {
+  const chips = src("multi-select.tsx");
+  assert.match(chips, /document\.activeElement === event\.currentTarget/);
+  assert.match(chips, /useLayoutEffect\(\(\) => \{[\s\S]*?value\.includes\(pending\.value\)[\s\S]*?Math\.min\(pending\.index, buttons\.length - 1\)[\s\S]*?\[role="combobox"\][\s\S]*?next\?\.focus\(\)/);
 });

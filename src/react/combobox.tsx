@@ -7,45 +7,60 @@
 // the list follows what is typed. The value stays free text.
 import * as React from "react";
 import { Popover as P } from "radix-ui";
+import { activeChoice, moveChoice, selectionOptions } from "./combobox-navigation";
 import { cn } from "./cn";
 import { Input } from "./input";
+
+const anchorClasses = /(?:^|\s)(?:w-\S+|max-w-\S+|min-w-\S+|flex-1)(?=\s|$)/g;
 
 type InputProps = Omit<React.ComponentProps<"input">, "onChange" | "value" | "list">;
 
 export function Combobox({
   options,
+  optionLabel,
+  optionMatches,
+  optionDisabled,
+  openOnFocus,
+  indicator,
   value,
   onChange,
   className,
   id,
-  max = 60,
+  max,
   selection,
   ...props
 }: InputProps & {
   /** The suggestions. */
   options: readonly string[];
+  optionLabel?: (option: string) => React.ReactNode;
+  optionMatches?: (option: string, query: string) => boolean;
+  optionDisabled?: (option: string) => boolean;
+  openOnFocus?: boolean;
+  indicator?: React.ReactNode;
   value: string;
   /** Called as an input's would be: `e.target.value` is the new text. */
   onChange: (e: { target: { value: string } }) => void;
   /** With selection enabled, typing filters options and only picking one emits a value. */
   selection?: {
-    label: (option: string) => string;
+    label: (option: string) => React.ReactNode;
     display: (option: string) => string;
+    closedLabel?: React.ReactNode;
     matches: (option: string, query: string) => boolean;
-    empty: string;
+    empty?: string;
+    create?: (query: string) => { value: string; label: React.ReactNode } | undefined;
     onOpen?: () => void;
   };
-  /** How many suggestions to show at once. */
+  /** Limit suggestions. Selection lists show all matches by default. */
   max?: number;
 }) {
   const [open, setOpen] = React.useState(false);
-  const [highlight, setActive] = React.useState<number | null>(0);
+  const [highlight, setActive] = React.useState<number | null | undefined>(0);
   const anchor = React.useRef<HTMLSpanElement>(null);
   const [query, setQuery] = React.useState<string | null>(null);
   const selectionMode = Boolean(selection);
-  const { type, required, pattern, min, step, multiple } = props;
+  const { type, required, pattern, min, step, multiple, disabled } = props;
   React.useLayoutEffect(() => {
-    if (!selectionMode) return;
+    if (!selectionMode || disabled) return;
     const input = anchor.current!.querySelector("input")!;
     // Let the browser validate the stored value and report any error on the focusable search box.
     const committed = document.createElement("input");
@@ -58,24 +73,49 @@ export function Combobox({
     committed.value = value;
     input.setCustomValidity(committed.validationMessage);
     return () => input.setCustomValidity("");
-  }, [selectionMode, value, type, required, multiple, pattern, min, step]);
+  }, [selectionMode, value, type, required, multiple, pattern, min, step, disabled]);
+  React.useEffect(() => {
+    if (!selectionMode) return;
+    const form = anchor.current?.querySelector("input")?.form;
+    if (!form) return;
+    const reset = (event: Event) => queueMicrotask(() => {
+      if (event.defaultPrevented) return;
+      setOpen(false);
+      setQuery(null);
+      setActive(0);
+    });
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [selectionMode, props.form]);
   const auto = React.useId();
   const listId = `${id ?? auto}-list`;
   const needle = value.trim().toLowerCase();
+  const matches = optionMatches ?? ((option: string, query: string) => option.toLowerCase().includes(query.toLowerCase()));
+  const custom = open && query?.trim() ? selection?.create?.(query.trim()) : undefined;
   const shown = selection
-    ? (open ? options.filter((option) => selection.matches(option, query ?? "")).slice(0, max) : [])
-    : (needle && !options.some((o) => o.toLowerCase() === needle) ? options.filter((o) => o.toLowerCase().includes(needle)) : options).slice(0, max);
-  const active = highlight === null ? Math.max(0, shown.indexOf(value)) : Math.min(highlight, Math.max(0, shown.length - 1));
+    ? (open ? selectionOptions(options, query ?? "", selection.matches, max, custom?.value) : [])
+    : (needle && !options.some((o) => o.toLowerCase() === needle) ? options.filter((o) => matches(o, needle)) : options).slice(0, max ?? 60);
+  const enabled = shown.map((option, index) => optionDisabled?.(option) ? -1 : index).filter(index => index >= 0);
+  const active = highlight === undefined ? undefined : activeChoice(enabled, highlight ?? shown.indexOf(value));
+  const move = (offset: -1 | 1) => {
+    setActive(active === undefined ? (offset === 1 ? 0 : Number.MAX_SAFE_INTEGER) : moveChoice(enabled, active, offset));
+  };
   // Focus stays in the input, so the browser does not follow the highlighted
   // option: bring it into view as the arrows move it.
   React.useEffect(() => {
     document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
-  }, [active, listId]);
+  }, [active, listId, open]);
   const changeOpen = (next: boolean) => {
     setOpen(next);
     if (!next) {
       setQuery(null);
       setActive(0);
+    }
+  };
+  const openSuggestions = () => {
+    if (!open) {
+      setActive(undefined);
+      setOpen(true);
     }
   };
   const openSelection = () => {
@@ -86,14 +126,16 @@ export function Combobox({
     }
   };
   const pick = (v: string) => {
+    if (optionDisabled?.(v)) return;
     onChange({ target: { value: v } });
     changeOpen(false);
   };
-  const isOpen = open && (Boolean(selection) || shown.length > 0);
+  const isOpen = !disabled && open && (Boolean(selection) || shown.length > 0);
+  const closedLabel = !isOpen ? selection?.closedLabel : undefined;
   return (
     <P.Root open={isOpen} onOpenChange={changeOpen}>
       <P.Anchor asChild>
-        <span ref={anchor} className={cn("relative block min-w-0", className?.match(/\b(w-|max-w-|flex-1|min-w-)\S+/g)?.join(" "))}>
+        <span ref={anchor} className={cn("relative block min-w-0", className?.match(anchorClasses)?.join(" "))}>
           <Input
             {...props}
             {...(selection && {
@@ -107,9 +149,10 @@ export function Combobox({
             aria-autocomplete="list"
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
-            aria-activedescendant={isOpen && shown.length ? `${listId}-${active}` : undefined}
+            aria-activedescendant={isOpen && active !== undefined ? `${listId}-${active}` : undefined}
             autoComplete="off"
-            className={cn("w-full", className?.replace(/\b(w-|max-w-|flex-1|min-w-)\S+/g, ""))}
+            style={closedLabel != null ? { ...props.style, color: "transparent" } : props.style}
+            className={cn("w-full", closedLabel != null && "placeholder:text-transparent", indicator && "pe-8", className?.replace(anchorClasses, ""))}
             onChange={(e) => {
               if (selection) {
                 if (!open) selection.onOpen?.();
@@ -123,34 +166,57 @@ export function Combobox({
               if (selection) {
                 openSelection();
                 e.target.select();
-              }
+              } else if (openOnFocus) openSuggestions();
             }}
             onClick={(e) => {
               props.onClick?.(e);
-              openSelection();
+              if (selection) openSelection();
+              else if (openOnFocus) openSuggestions();
             }}
             onBlur={(e) => {
               props.onBlur?.(e);
               changeOpen(false);
             }}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "ArrowDown") {
                 e.preventDefault();
                 if (!isOpen && selection) openSelection();
-                else if (!isOpen) setOpen(true);
-                else setActive(Math.max(0, Math.min(shown.length - 1, active + 1)));
-              } else if (e.key === "ArrowUp" && isOpen) {
+                else if (!isOpen) {
+                  setActive(0);
+                  setOpen(true);
+                }
+                else move(1);
+              } else if (e.key === "ArrowUp") {
                 e.preventDefault();
-                setActive(Math.max(0, active - 1));
-              } else if (e.key === "Enter" && isOpen) {
+                if (!isOpen && selection) {
+                  openSelection();
+                  setActive(Number.MAX_SAFE_INTEGER);
+                } else if (!isOpen) {
+                  setOpen(true);
+                  setActive(Number.MAX_SAFE_INTEGER);
+                } else move(-1);
+              } else if (e.key === "Enter" && isOpen && (active !== undefined || selection)) {
                 e.preventDefault();
-                if (shown[active] !== undefined) pick(shown[active]);
+                if (active !== undefined) pick(shown[active]);
               } else if (e.key === "Escape" && isOpen) {
                 e.preventDefault();
+                e.stopPropagation();
                 changeOpen(false);
               } else props.onKeyDown?.(e);
             }}
           />
+          {closedLabel != null && (
+            <span aria-hidden className={cn(
+              "pointer-events-none absolute inset-y-0 start-3 flex min-w-0 items-center text-sm",
+              indicator ? "end-8" : "end-3",
+              !value && "text-fg-subtle",
+              className?.match(/(?:^| )text-\S+/g)?.join(" "),
+            )}>
+              <span className="truncate">{closedLabel}</span>
+            </span>
+          )}
+          {indicator && <span className="pointer-events-none absolute inset-y-0 end-2 flex items-center" aria-hidden>{indicator}</span>}
           {selection && props.name && (
             <input type="hidden" name={props.name} value={value} form={props.form} disabled={props.disabled} />
           )}
@@ -174,16 +240,17 @@ export function Combobox({
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
+                aria-disabled={optionDisabled?.(o) || undefined}
                 onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setActive(i)}
+                onMouseEnter={() => { if (!optionDisabled?.(o)) setActive(i); }}
                 onClick={() => pick(o)}
-                className={cn("cursor-default truncate rounded-md px-2 py-1.5 font-mono text-[13px] text-fg-secondary", i === active && "bg-muted text-fg")}
+                className={cn("cursor-default truncate rounded-md px-2 py-1.5 font-mono text-[13px] text-fg-secondary", i === active && "bg-muted text-fg", optionDisabled?.(o) && "opacity-50")}
               >
-                {selection ? selection.label(o) : o}
+                {custom?.value === o ? custom.label : selection ? selection.label(o) : optionLabel?.(o) ?? o}
               </li>
             ))}
           </ul>
-          {selection && !shown.length && <p role="status" className="px-2 py-1.5 text-fg-muted">{selection.empty}</p>}
+          {selection?.empty && !shown.length && <p role="status" className="px-2 py-1.5 text-fg-muted">{selection.empty}</p>}
         </P.Content>
       </P.Portal>
     </P.Root>

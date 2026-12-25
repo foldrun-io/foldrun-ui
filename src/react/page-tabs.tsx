@@ -12,6 +12,7 @@
 import Link from "./link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "./cn";
+import { useWords } from "./words";
 import { Count } from "./page";
 
 export type PageTab = {
@@ -81,13 +82,14 @@ function LinkTabs({
   tabs,
   className,
   sticky = false,
-  label = "Sections",
+  label,
 }: {
   tabs: PageTab[];
   className?: string;
   sticky?: boolean;
   label?: string;
 }) {
+  const words = useWords();
   const pathname = usePathname();
   const params = useSearchParams();
   // When several tabs could match (one names a query key, one does not), the
@@ -96,7 +98,7 @@ function LinkTabs({
   const best = scored.filter((s) => s.on).sort((a, b) => b.weight - a.weight)[0]?.t;
   return (
     <nav
-      aria-label={label}
+      aria-label={label ?? words.sections}
       className={cn("-mx-4 mb-6 overflow-x-auto border-b border-line px-4 sm:-mx-6 sm:px-6", sticky && "sticky top-14 z-20 bg-paper/90 backdrop-blur", className)}
     >
       <ul className="flex min-w-max items-center gap-0.5">
@@ -121,7 +123,7 @@ function StateTabs<K extends string>({
   tabs,
   value,
   onChange,
-  label = "Sections",
+  label,
   className,
 }: {
   tabs: { key: K; label: React.ReactNode; badge?: React.ReactNode }[];
@@ -130,8 +132,9 @@ function StateTabs<K extends string>({
   label?: string;
   className?: string;
 }) {
+  const words = useWords();
   return (
-    <div role="tablist" aria-label={label} className={cn("-mx-4 mb-6 flex gap-0.5 overflow-x-auto border-b border-line px-4 sm:-mx-6 sm:px-6", className)}>
+    <div role="tablist" aria-label={label ?? words.sections} className={cn("-mx-4 mb-6 flex gap-0.5 overflow-x-auto border-b border-line px-4 sm:-mx-6 sm:px-6", className)}>
       {tabs.map((t) => (
         <button key={t.key} type="button" role="tab" aria-selected={t.key === value} onClick={() => onChange(t.key)} className={TAB(t.key === value)}>
           {t.label}

@@ -18,6 +18,7 @@ import { Button } from "./button";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "./menu";
 import { RingProgress } from "./page";
 import { cn } from "./cn";
+import { useWords } from "./words";
 
 export type ChecklistRow = {
   key: string;
@@ -40,7 +41,7 @@ export function ChecklistCard({
   actions,
   menu,
   menuLabel,
-  hideLabel = "Hide",
+  hideLabel,
   busy = false,
   footer,
   className,
@@ -61,6 +62,7 @@ export function ChecklistCard({
   footer?: ReactNode;
   className?: string;
 }) {
+  const words = useWords();
   const p = typeof progress === "object" ? progress : { done: rows.filter((r) => r.done).length, total: rows.length, style: progress };
   return (
     <section className={cn("min-w-0 overflow-hidden rounded-lg border border-line bg-surface", className)} aria-label={title}>
@@ -138,7 +140,7 @@ export function ChecklistCard({
                   <MenuContent>
                     <MenuItem onSelect={r.onHide}>
                       <EyeOff />
-                      {hideLabel}
+                      {hideLabel ?? words.hide}
                     </MenuItem>
                   </MenuContent>
                 </Menu>

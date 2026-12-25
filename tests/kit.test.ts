@@ -98,3 +98,10 @@ test("a removed focused chip hands focus to the next control after the update", 
   assert.match(chips, /document\.activeElement === event\.currentTarget/);
   assert.match(chips, /useLayoutEffect\(\(\) => \{[\s\S]*?value\.includes\(pending\.value\)[\s\S]*?Math\.min\(pending\.index, buttons\.length - 1\)[\s\S]*?\[role="combobox"\][\s\S]*?next\?\.focus\(\)/);
 });
+
+test("the kit's own English lives in words.tsx, so a page in another language can set it once", () => {
+  for (const f of ["checklist.tsx", "confirm.tsx", "date-time-field.tsx", "dialog.tsx", "list.tsx", "overview.tsx", "page-tabs.tsx", "prompt.tsx", "time-field.tsx"]) {
+    const code = src(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(code, /(?:\?\?|(?<!=)=)\s*"[A-Z][a-z][^"]*"|>\s*(?:Cancel|Close|Time|Choose…)\s*</, `${f} writes English a page cannot translate`);
+  }
+});

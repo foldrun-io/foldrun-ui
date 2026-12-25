@@ -10,6 +10,7 @@ import * as React from "react";
 import { Popover as P } from "radix-ui";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "./cn";
+import { useWords } from "./words";
 import { inputBase } from "./input";
 import { TimeField } from "./time-field";
 
@@ -35,7 +36,7 @@ export function DateTimeField({
   value,
   onChange,
   className,
-  label = "Date and time",
+  label: named,
   name,
   disabled,
 }: {
@@ -48,6 +49,8 @@ export function DateTimeField({
   name?: string;
   disabled?: boolean;
 }) {
+  const words = useWords();
+  const label = named ?? words.dateAndTime;
   const now = new Date();
   const cur = parseLocal(value);
   const [open, setOpen] = React.useState(false);
@@ -57,7 +60,7 @@ export function DateTimeField({
   const step = (n: number) => setView(({ y, m }) => ({ y: m + n < 1 ? y - 1 : m + n > 12 ? y + 1 : y, m: ((m + n + 11) % 12) + 1 }));
   const shown = cur
     ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(cur.y, cur.m - 1, cur.d, cur.hh, cur.mm))
-    : "Pick a date";
+    : words.pickADate;
   const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
   const picked = (d: number) => !!cur && cur.y === view.y && cur.m === view.m && cur.d === d;
 
@@ -80,13 +83,13 @@ export function DateTimeField({
         <P.Portal>
           <P.Content align="start" sideOffset={4} className="z-[70] w-72 rounded-lg border border-line bg-surface p-3 text-sm text-fg shadow-menu">
             <div className="mb-2 flex items-center justify-between">
-              <button type="button" aria-label="Previous month" onClick={() => step(-1)} className="rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
+              <button type="button" aria-label={words.previousMonth} onClick={() => step(-1)} className="rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
                 <ChevronLeft className="size-4" aria-hidden />
               </button>
               <span className="font-medium" aria-live="polite">
                 {MONTH.format(new Date(view.y, view.m - 1, 1))}
               </span>
-              <button type="button" aria-label="Next month" onClick={() => step(1)} className="rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
+              <button type="button" aria-label={words.nextMonth} onClick={() => step(1)} className="rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg">
                 <ChevronRight className="size-4" aria-hidden />
               </button>
             </div>
@@ -118,7 +121,7 @@ export function DateTimeField({
               )}
             </div>
             <div className="mt-3 flex items-center gap-1 border-t border-line pt-3">
-              <span className="me-auto text-xs text-fg-muted">Time</span>
+              <span className="me-auto text-xs text-fg-muted">{words.time}</span>
               <TimeField
                 label={`${label} time`}
                 value={`${pad(hh)}:${pad(mm)}`}

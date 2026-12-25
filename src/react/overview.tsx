@@ -9,8 +9,9 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "./cn";
 import { filterByQuery } from "./list-search-model";
-import { RowTable, SearchField, ViewToggle, type Column, type Row, type View } from "./list";
+import { RowTable, SearchField, ViewToggle, type Column, type ListText, type Row, type View } from "./list";
 import { CardGrid, EmptyState, SectionTitle } from "./page";
+import { useWords } from "./words";
 
 export function SplitOverview({
   search,
@@ -23,6 +24,8 @@ export function SplitOverview({
   toolbar,
   defaultView = "grid",
   after,
+  text,
+  noMatch,
 }: {
   search: string;
   rows: Row[];
@@ -40,7 +43,12 @@ export function SplitOverview({
   defaultView?: View;
   /** Under the wide column's list (a second list). */
   after?: ReactNode;
+  /** The view switch's and the search field's words, for a page in another language. */
+  text?: ListText;
+  /** Said when the search finds nothing. */
+  noMatch?: ReactNode;
 }) {
+  const words = useWords();
   const [q, setQ] = useState("");
   const [view, setView] = useState<View>(defaultView);
   // The same rule as every list's search: every word, any order, any case.
@@ -48,8 +56,8 @@ export function SplitOverview({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={setQ} placeholder={search} className="min-w-48 flex-1" />
-        <ViewToggle value={view} onChange={setView} />
+        <SearchField value={q} onChange={setQ} placeholder={search} className="min-w-48 flex-1" clearLabel={text?.clear} />
+        <ViewToggle value={view} onChange={setView} text={text} />
         {toolbar}
       </div>
       <div className={cn("grid gap-8", left && "lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]")}>
@@ -59,7 +67,7 @@ export function SplitOverview({
           {!rows.length && empty ? (
             empty
           ) : !shown.length ? (
-            <EmptyState title="Nothing matches." compact />
+            <EmptyState title={noMatch ?? words.noMatch} compact />
           ) : view === "grid" ? (
             <CardGrid>
               {shown.map((r) => (

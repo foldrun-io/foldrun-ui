@@ -6,6 +6,7 @@ import * as React from "react";
 import { Dialog as D } from "radix-ui";
 import { X } from "lucide-react";
 import { cn } from "./cn";
+import { useWords } from "./words";
 
 export const Dialog = D.Root;
 export const DialogTrigger = D.Trigger;
@@ -21,6 +22,7 @@ export function DialogContent({
   hideClose = false,
   ...props
 }: React.ComponentProps<typeof D.Content> & { size?: "sm" | "md" | "lg" | "xl"; hideClose?: boolean }) {
+  const words = useWords();
   const width = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" }[size];
   return (
     <D.Portal>
@@ -35,7 +37,7 @@ export function DialogContent({
       >
         {children}
         {!hideClose && (
-          <D.Close className="absolute end-3 top-3 rounded-md p-1 text-fg-muted transition-colors hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" aria-label="Close">
+          <D.Close className="absolute end-3 top-3 rounded-md p-1 text-fg-muted transition-colors hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" aria-label={words.close}>
             <X className="size-4" />
           </D.Close>
         )}
@@ -75,6 +77,7 @@ export function SheetContent({
   hideClose = false,
   ...props
 }: React.ComponentProps<typeof D.Content> & { side?: "start" | "end" | "left" | "right" | "bottom"; hideClose?: boolean }) {
+  const words = useWords();
   const place = {
     // start and end follow the page's direction: on a right-to-left page a "start" sheet opens from the right.
     start: "inset-y-0 start-0 h-full w-[min(20rem,85vw)] border-e data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left rtl:data-[state=open]:slide-in-from-right rtl:data-[state=closed]:slide-out-to-right",
@@ -97,7 +100,7 @@ export function SheetContent({
       >
         {children}
         {!hideClose && (
-          <D.Close className="absolute end-3 top-3 rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" aria-label="Close">
+          <D.Close className="absolute end-3 top-3 rounded-md p-1 text-fg-muted hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" aria-label={words.close}>
             <X className="size-4" />
           </D.Close>
         )}

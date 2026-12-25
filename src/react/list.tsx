@@ -13,6 +13,7 @@ import * as React from "react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LayoutGrid, List as ListIcon, Search, X } from "lucide-react";
 import { cn } from "./cn";
+import { useWords } from "./words";
 import { inputBase } from "./input";
 import { CardGrid, EmptyState } from "./page";
 import { Pager, type PagerText } from "./pager";
@@ -115,7 +116,7 @@ function SearchBox({
   note,
   id,
   inputRef,
-  clearLabel = "Clear",
+  clearLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -129,6 +130,7 @@ function SearchBox({
   id?: string;
   inputRef?: React.Ref<HTMLInputElement>;
 }) {
+  const words = useWords();
   const box = useRef<HTMLInputElement>(null);
   React.useImperativeHandle(inputRef, () => box.current as HTMLInputElement);
   useEffect(() => {
@@ -173,7 +175,7 @@ function SearchBox({
       ) : value ? (
         <button
           type="button"
-          aria-label={clearLabel}
+          aria-label={clearLabel ?? words.clear}
           onClick={() => {
             onChange("");
             box.current?.focus();
@@ -195,15 +197,16 @@ export type View = "list" | "grid";
 export type ListText = PagerText & { clear?: string; view?: string; table?: string; cards?: string };
 
 export function ViewToggle({ value, onChange, text }: { value: View; onChange: (v: View) => void; text?: ListText }) {
+  const words = useWords();
   return (
     <Segmented
-      label={text?.view ?? "View"}
+      label={text?.view ?? words.view}
       size="lg"
       value={value}
       onChange={(v) => onChange(v as View)}
       items={[
-        { key: "list", icon: <ListIcon />, title: text?.table ?? "Table" },
-        { key: "grid", icon: <LayoutGrid />, title: text?.cards ?? "Cards" },
+        { key: "list", icon: <ListIcon />, title: text?.table ?? words.table },
+        { key: "grid", icon: <LayoutGrid />, title: text?.cards ?? words.cards },
       ]}
     />
   );
@@ -277,7 +280,8 @@ export type Row = {
 const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden", lg: "max-lg:hidden" } as const;
 
 /** The table on its own (no search): a card with the head and tall rows. */
-export function RowTable({ columns, rows, nameHeader = "Name", empty }: { columns: Column[]; rows: Row[]; nameHeader?: ReactNode; empty?: ReactNode }) {
+export function RowTable({ columns, rows, nameHeader, empty }: { columns: Column[]; rows: Row[]; nameHeader?: ReactNode; empty?: ReactNode }) {
+  const words = useWords();
   const hasAction = rows.some((r) => r.action);
   if (!rows.length && empty) return <>{empty}</>;
   return (
@@ -285,13 +289,13 @@ export function RowTable({ columns, rows, nameHeader = "Name", empty }: { column
       <table className="w-full caption-bottom text-sm">
         <thead className="bg-sunken">
           <tr className="border-b border-line">
-            <th className="h-10 px-3 text-start align-middle text-[13px] font-medium whitespace-nowrap text-fg-muted">{nameHeader}</th>
+            <th className="h-10 px-3 text-start align-middle text-[13px] font-medium whitespace-nowrap text-fg-muted">{nameHeader ?? words.name}</th>
             {columns.map((c) => (
               <th key={c.key} className={cn("h-10 px-3 align-middle text-[13px] font-medium whitespace-nowrap text-fg-muted", c.align === "end" ? "text-end" : "text-start", c.hide && HIDE[c.hide], c.className)}>
                 {c.header}
               </th>
             ))}
-            {hasAction && <th className="w-px px-3" aria-label="Actions" />}
+            {hasAction && <th className="w-px px-3" aria-label={words.actions} />}
           </tr>
         </thead>
         <tbody className="[&_tr:last-child]:border-0">
@@ -335,10 +339,10 @@ export function ResourceList({
   id,
   rows,
   columns,
-  search = "Search…",
+  search,
   nameHeader,
   empty,
-  noMatch = "Nothing matches.",
+  noMatch,
   toolbar,
   pageSize = 25,
   views = true,
@@ -359,6 +363,7 @@ export function ResourceList({
   /** The pager, view switch and clear button in the page's language. */
   text?: ListText;
 }) {
+  const words = useWords();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -408,12 +413,12 @@ export function ResourceList({
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={q} onChange={setQ} placeholder={search} clearLabel={text?.clear} className="min-w-48 flex-1" />
+        <SearchField value={q} onChange={setQ} placeholder={search ?? words.search} clearLabel={text?.clear} className="min-w-48 flex-1" />
         {toolbar}
         {canCards && <ViewToggle value={view} onChange={setView} text={text} />}
       </div>
       {!shown.length ? (
-        <EmptyState title={noMatch} compact />
+        <EmptyState title={noMatch ?? words.noMatch} compact />
       ) : view === "grid" && canCards ? (
         <CardGrid>
           {pageRows.map((r) => (

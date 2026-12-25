@@ -17,6 +17,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Button } from "./button";
 import { Input, Textarea, labelClass } from "./input";
 import { Select } from "./select";
+import { useWords } from "./words";
 
 export type PromptField =
   | { name: string; label: string; type?: "text" | "textarea"; placeholder?: string; required?: boolean; initial?: string; readOnly?: boolean }
@@ -33,6 +34,7 @@ export interface PromptOptions {
 }
 
 function PromptForm({ options, onResolve }: { options: PromptOptions; onResolve: (v: Record<string, string> | null) => void }) {
+  const words = useWords();
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(options.fields.map((f) => [f.name, f.initial ?? ""])));
   const missing = options.fields.some((f) => f.required && !values[f.name]?.trim());
   const set = (name: string, v: string) => setValues((x) => ({ ...x, [name]: v }));
@@ -55,7 +57,7 @@ function PromptForm({ options, onResolve }: { options: PromptOptions; onResolve:
             {f.type === "select" ? (
               <Select searchable={f.options.length + 1 > 8} autoFocus={i === 0} value={values[f.name]} onValueChange={(v) => set(f.name, v)} className="w-full">
                 {!f.required && <option value="">—</option>}
-                {f.required && !values[f.name] && <option value="">Choose…</option>}
+                {f.required && !values[f.name] && <option value="">{words.choose}</option>}
                 {f.options.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -81,7 +83,7 @@ function PromptForm({ options, onResolve }: { options: PromptOptions; onResolve:
       <DialogFooter>
         {!options.noCancel && (
           <Button variant="secondary" onClick={() => onResolve(null)}>
-            Cancel
+            {words.cancel}
           </Button>
         )}
         <Button type="submit" variant="primary" disabled={missing}>
@@ -115,12 +117,13 @@ export function usePrompt(): [(options: PromptOptions) => Promise<Record<string,
 /** "Copy this link" when the clipboard refuses: the link, selected, in a
  *  dialog — what window.prompt was used for. */
 export function useCopyFallback(): [(url: string, title?: string) => void, React.ReactNode] {
+  const words = useWords();
   const [ask, dialog] = usePrompt();
   const show = useCallback(
-    (url: string, title = "Copy this link") => {
-      void ask({ title, fields: [{ name: "url", label: "Link", initial: url, readOnly: true }], submit: "Done", noCancel: true });
+    (url: string, title = words.copyThisLink) => {
+      void ask({ title, fields: [{ name: "url", label: words.link, initial: url, readOnly: true }], submit: words.done, noCancel: true });
     },
-    [ask],
+    [ask, words],
   );
   return [show, dialog];
 }

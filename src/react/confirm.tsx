@@ -22,6 +22,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { AlertDialog as A } from "radix-ui";
 import { Button } from "./button";
 import { useReturnFocus } from "./return-focus";
+import { useWords } from "./words";
 
 export interface ConfirmOptions {
   title: string;
@@ -36,6 +37,7 @@ export interface ConfirmOptions {
 }
 
 export function ConfirmDialog({ open, options, onResolve }: { open: boolean; options: ConfirmOptions | null; onResolve: (ok: boolean) => void }) {
+  const words = useWords();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useReturnFocus(open);
@@ -69,10 +71,10 @@ export function ConfirmDialog({ open, options, onResolve }: { open: boolean; opt
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-line bg-sunken px-5 py-3 sm:px-6">
             <Button ref={cancelRef} variant="secondary" onClick={() => onResolve(false)}>
-              {options.cancelLabel ?? "Cancel"}
+              {options.cancelLabel ?? words.cancel}
             </Button>
             <Button ref={confirmRef} variant={destructive ? "danger" : "primary"} onClick={() => onResolve(true)}>
-              {options.confirmLabel ?? "Confirm"}
+              {options.confirmLabel ?? words.confirm}
             </Button>
           </div>
         </A.Content>

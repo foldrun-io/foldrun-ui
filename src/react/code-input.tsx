@@ -4,12 +4,13 @@
 // into a filled box replaces its digit; Backspace clears the box (or the one
 // before when empty) and Delete clears it; the arrows move; a paste or an
 // autofill of several digits fills from that box on; the last digit hands
-// the whole code to `onComplete`. When the boxes come back from disabled
+// the whole code to `onComplete`. Persian and Arabic digits are taken as 0-9. When the boxes come back from disabled
 // (a check that failed), the first empty box takes focus again. Digits read
 // left to right on a right-to-left page too (dir="ltr").
 import * as React from "react";
 import { cn } from "./cn";
 import { inputBase } from "../recipes/input";
+import { codeDigits } from "../recipes/code-digits";
 
 const slotsOf = (value: string, length: number) => Array.from({ length }, (_, i) => (/\d/.test(value[i] ?? "") ? value[i]! : ""));
 
@@ -57,7 +58,7 @@ export function CodeInput({
   };
 
   const onInput = (i: number, raw: string) => {
-    const typed = raw.replace(/\D/g, "");
+    const typed = codeDigits(raw);
     if (!typed) return;
     // A paste or an autofill of several digits fills from here on.
     if (typed.length > 2 || (typed.length === 2 && !slots[i])) return fill(i, typed);
@@ -84,7 +85,7 @@ export function CodeInput({
   };
 
   const onPaste = (i: number, e: React.ClipboardEvent<HTMLInputElement>) => {
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "");
+    const digits = codeDigits(e.clipboardData.getData("text"));
     if (!digits) return;
     e.preventDefault();
     fill(i, digits);

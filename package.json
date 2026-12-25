@@ -79,6 +79,7 @@
     "./react/words": "./src/react/words.tsx",
     "./recipes/amount": "./src/recipes/amount.ts",
     "./recipes/button": "./src/recipes/button.ts",
+    "./recipes/code-digits": "./src/recipes/code-digits.ts",
     "./recipes/input": "./src/recipes/input.ts",
     "./recipes/mark": "./src/recipes/mark.ts"
   },

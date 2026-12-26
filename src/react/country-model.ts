@@ -85,7 +85,19 @@ export function countryName(iso: string, locale = "en"): string {
   }
 }
 
-const onlyDigits = (s: string) => s.replace(/\D/g, "");
+const onlyDigits = (s: string) => foldDigits(s).replace(/\D/g, "");
+
+/** Fold any Unicode decimal digit (Persian ۰–۹, Arabic ٠–٩, …) to ASCII, so a
+ *  number typed on a Persian page reads the same as one typed in ASCII. */
+function foldDigits(s: string): string {
+  return s.replace(/\p{Nd}/gu, (d) => {
+    const code = d.codePointAt(0)!;
+    // Unicode encodes decimal digits in consecutive runs of ten from zero.
+    let first = code;
+    while (/\p{Nd}/u.test(String.fromCodePoint(first - 1))) first--;
+    return String((code - first) % 10);
+  });
+}
 
 /** Does the country match a free-text query? Matches the localized name, the
  *  English name, the ISO code, and the dial code typed as "+98", "98" or
@@ -111,13 +123,16 @@ export function matchCountry(iso: string, query: string, locale = "en"): boolean
  *  already starts with "+" it is treated as a full international number and the
  *  country is ignored. Returns "" for an empty number. */
 export function toE164(iso: string, national: string): string {
-  const trimmed = national.trim();
-  if (trimmed.startsWith("+")) {
-    const d = onlyDigits(trimmed);
-    return d ? `+${d}` : "";
+  const folded = foldDigits(national.trim());
+  // Already international — a leading "+" or "00" means the number carries its
+  // own country code, so the picked country is ignored (as normalisePhone does).
+  if (folded.startsWith("+") || folded.startsWith("00")) {
+    const digits = folded.replace(/\D/g, "");
+    const intl = folded.startsWith("00") ? digits.slice(2) : digits;
+    return intl ? `+${intl}` : "";
   }
   const dial = DIAL_CODES[iso.toUpperCase()];
-  const n = onlyDigits(trimmed).replace(/^0+/, "");
+  const n = folded.replace(/\D/g, "").replace(/^0+/, "");
   if (!n) return "";
   return dial ? `+${dial}${n}` : `+${n}`;
 }

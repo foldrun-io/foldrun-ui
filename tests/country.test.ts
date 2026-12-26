@@ -53,8 +53,14 @@ test("toE164 combines the dial code and strips trunk zeros and punctuation", () 
   assert.equal(toE164("IR", "912-345-6789"), "+989123456789");
   assert.equal(toE164("US", "(415) 555 0101"), "+14155550101");
   assert.equal(toE164("GB", "07911 123456"), "+447911123456");
-  // A number already in international form ignores the chosen country.
+  // A number already in international form ignores the chosen country, with a
+  // "+" or a "00" prefix.
   assert.equal(toE164("US", "+98 912 000 0000"), "+989120000000");
+  assert.equal(toE164("US", "0061 412 345 678"), "+61412345678");
+  // Persian and Arabic-Indic digits fold to ASCII (a CloudAgent user on a
+  // Persian page), including a Persian-digit trunk zero.
+  assert.equal(toE164("IR", "۰۹۱۲۱۲۳۴۵۶۷"), "+989121234567");
+  assert.equal(toE164("IR", "٠٩١٢١٢٣٤٥٦٧"), "+989121234567");
   // Empty stays empty.
   assert.equal(toE164("IR", ""), "");
   assert.equal(toE164("IR", "  "), "");

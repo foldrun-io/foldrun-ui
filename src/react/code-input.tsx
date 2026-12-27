@@ -1,7 +1,7 @@
 "use client";
 // A one-time code in boxes (sign-in, a second step): one digit per box, in a
 // fixed row of slots, so correcting one digit never moves the others. Typing
-// into a filled box replaces its digit; Backspace clears the box (or the one
+// into a filled box replaces its digit (the same digit again just moves on); Backspace clears the box (or the one
 // before when empty) and Delete clears it; the arrows move; a paste or an
 // autofill of several digits fills from that box on; the last digit hands
 // the whole code to `onComplete`. Persian and Arabic digits are taken as 0-9. When the boxes come back from disabled
@@ -70,6 +70,14 @@ export function CodeInput({
     emit(next, i + 1);
   };
 
+  // The digit already in the box, typed again: React sees no change and never
+  // calls onChange, so the caret stayed and the next digit overwrote this one.
+  const onSame = (i: number, raw: string) => {
+    if (!slots[i] || raw !== slots[i]) return;
+    if (i < length - 1) focus(i + 1);
+    else if (slots.every((d) => d)) onComplete?.(slots.join(""));
+  };
+
   const onKey = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     const next = slots.slice();
     if (e.key === "Backspace") {
@@ -107,6 +115,7 @@ export function CodeInput({
           ref={(el) => { refs.current[i] = el; }}
           value={d}
           onChange={(e) => onInput(i, e.target.value)}
+          onInput={(e) => onSame(i, e.currentTarget.value)}
           onKeyDown={(e) => onKey(i, e)}
           onPaste={(e) => onPaste(i, e)}
           onFocus={(e) => e.target.select()}

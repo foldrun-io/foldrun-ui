@@ -1,0 +1,17 @@
+---
+import labels from "../messages/en/code-input.json";
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>{labels.field}</title></head>
+  <body class="bg-surface p-6 text-fg"><main id="code-input-demo"></main></body>
+</html>
+<script>
+  import { createElement } from "react";
+  import { createRoot } from "react-dom/client";
+  import { CodeInputDemo } from "../code-input-demo";
+  createRoot(document.getElementById("code-input-demo")!).render(createElement(CodeInputDemo));
+</script>
+<style is:global>
+  @import "tailwindcss";
+  @import "../../src/styles/kit.css";
+</style>
